@@ -1,0 +1,172 @@
+suite: plantuml-swimlane-advanced
+version: 1
+skill: plantuml
+output:
+  type: fenced_codeblock
+  lang: puml
+  accept_langs: [puml, plantuml]
+  allow_unlabeled: true
+  block_only: true
+  require_contains: ["@startuml", "@enduml"]
+cases:
+  - id: activity-swimlane-advanced
+    diagram_type: activity
+    codex_timeout_sec: 420
+    prompt: |
+      一般的な「献立決定→買い物→下ごしらえ→調理→配膳→片付け」を、
+      スイムレーン付き（役割×工程）のフロー図として PlantUML（Activity Diagram beta）で描いてください。
+
+      必須:
+      - `!pragma useBetaActivityDiagram` を使う
+      - `!theme` を指定する（例: `spacelab`）
+      - `<style> ... </style>` を使う（日本語フォントは `FontName "Noto Sans CJK JP"` を推奨）
+      - スイムレーンは `|#色|alias| 表示名` 形式で定義し、本文では `|alias|` で切替する
+      - グルーピングは `partition "..." { ... }` を使い、最低5つのpartitionを作る
+      - `repeat`（ループ）を最低1つ入れる
+      - `fork`（並列）を最低1つ入れる
+      - `note`（注釈）を最低1つ入れる
+      - 出力は puml コードブロックのみ
+
+      追加ガイド（読みやすさ）:
+      - レーン切替は基本的に partition の境界で行い、1つの partition 内での切替は最小限にする
+      - fork の分岐数は 2〜3 程度に抑える
+      - stop は最後に1回だけ置く（途中で終了する分岐は作らない）
+
+      次の骨組みに沿って埋めてください（レーン切替位置と partition 境界の意図を維持）:
+
+      @startuml
+      title 料理フロー：献立〜片付け（高度版）
+      !pragma useBetaActivityDiagram
+      !theme spacelab
+
+      <style>
+      activityDiagram {
+        FontName "Noto Sans CJK JP"
+        FontColor #203040
+        BackgroundColor white
+        BorderColor #203040
+
+        arrow {
+          LineColor #203040
+          FontColor #203040
+        }
+
+        diamond {
+          BackgroundColor #FFF3BF
+          LineColor #F08C00
+          FontColor #7C2D12
+        }
+
+        partition {
+          BackgroundColor #F8F9FA
+          LineColor #CED4DA
+          FontColor #495057
+          RoundCorner 12
+        }
+
+        note {
+          BackgroundColor #E7F5FF
+          LineColor #74C0FC
+          FontColor #1C7ED6
+        }
+      }
+      </style>
+
+      |#E7F5FF|menu| 献立
+      |#D3F9D8|shop| 買い物
+      |#FFF3BF|prep| 下ごしらえ
+      |#E5DBFF|cook| 調理
+      |#FFD8A8|taste| 味見
+      |#FFE8CC|serve| 配膳/片付け
+
+      start
+
+      partition "1) 献立決定" {
+        |menu|
+        :献立を決定;
+        :必要量を見積;
+        note right: 在庫と所要量を確認
+        |shop|
+        :買い物リストを作成;
+      }
+
+      partition "2) 買い物" {
+        |shop|
+        repeat
+          :材料を調達;
+          if (欠品?) then (あり)
+            :代替を検討;
+          endif
+        repeat while (買い足しが必要?) is (はい) not (いいえ)
+
+        |prep|
+        :受入/保管;
+      }
+
+      partition "3) 下ごしらえ・段取り" {
+        |prep|
+        :材料の洗浄/カット;
+        :調味料を準備;
+
+        fork
+          :器具/器を準備;
+        fork again
+          |cook|
+          :火入れの準備;
+        end fork
+
+        |cook|
+        :調理開始;
+      }
+
+      partition "4) 調理〜味調整" {
+        repeat
+          |cook|
+          :調理を実施;
+          |taste|
+          :味見;
+          if (味OK?) then (はい)
+          else (いいえ)
+            |cook|
+            :味を調整;
+          endif
+        repeat while (味OK?) is (いいえ) not (はい)
+
+        |serve|
+        :配膳準備;
+      }
+
+      partition "5) 配膳〜片付け" {
+        |serve|
+        :盛り付け/配膳;
+        :片付け;
+        |menu|
+        :次回メモ;
+      }
+
+      stop
+      @enduml
+    must_contain:
+      - "@startuml"
+      - "@enduml"
+      - "!pragma useBetaActivityDiagram"
+      - "!theme"
+      - "<style>"
+      - "FontName \"Noto Sans CJK JP\""
+      - "|#"
+      - "partition \"1)"
+      - "partition \"2)"
+      - "partition \"3)"
+      - "partition \"4)"
+      - "partition \"5)"
+      - "repeat"
+      - "repeat while"
+      - "fork"
+      - "end fork"
+      - "note"
+    forbid_contain:
+      - "http://"
+      - "https://"
+    validators:
+      - plantuml_validate
+      - plantuml_render_png

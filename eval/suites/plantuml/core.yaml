@@ -1,0 +1,155 @@
+suite: plantuml-core
+version: 1
+skill: plantuml
+output:
+  type: fenced_codeblock
+  lang: puml
+  accept_langs: [puml, plantuml]
+  allow_unlabeled: true
+  block_only: true
+  require_contains: ["@startuml", "@enduml"]
+cases:
+  - id: seq-basic-success-fail
+    diagram_type: sequence
+    prompt: |
+      注文APIの処理をシーケンス図で描いてください。
+      登場人物: User, Web, API, DB
+      要件:
+      - 正常系: 作成→DB保存→レスポンス
+      - 異常系: バリデーションエラー(400)
+      - 成功レスポンスには 201 または 200 を明記してください（難しければ「成功」などの文言でも可）。
+      - 出力は PlantUML の puml コードブロックのみ
+      補足: ラベルやメッセージの表示文字は日本語で統一してください（PlantUMLキーワードやHTTPメソッド等を除く）。
+    must_contain:
+      - "@startuml"
+      - "@enduml"
+      - ["participant", "boundary", "control", "entity", "database"]
+      - "User"
+      - "Web"
+      - "API"
+      - "DB"
+      - ["alt", "=="]
+      - ["else", "=="]
+      - "400"
+      - ["201", "200", "Created", "OK", "成功", "作成成功", "作成完了"]
+    forbid_contain:
+      - "http://"
+      - "https://"
+    validators:
+      - plantuml_validate
+      - plantuml_render_png
+
+  - id: state-lifecycle
+    diagram_type: state
+    prompt: |
+      ジョブの状態遷移図を作ってください。
+      状態: Idle, Running, Failed, Succeeded
+      初期状態は Idle（`[*] --> Idle` を含める）
+      遷移:
+      - start: Idle->Running
+      - success: Running->Succeeded
+      - fail: Running->Failed
+      - retry: Failed->Running
+      - reset: Failed->Idle
+      制約: pumlコードブロックのみ
+    must_contain:
+      - "@startuml"
+      - "@enduml"
+      - "[*]"
+      - "Idle"
+      - "Running"
+      - "Failed"
+      - "Succeeded"
+    forbid_contain:
+      - "http://"
+      - "https://"
+    validators:
+      - plantuml_validate
+      - plantuml_render_png
+
+  - id: activity-swimlane-request-brief
+    diagram_type: activity
+    codex_timeout_sec: 300
+    prompt: |
+      一般的な「献立決定〜買い物〜下ごしらえ〜調理〜片付け」を、スイムレーン付きの業務フロー図で描いてください（短め）。
+      スイムレーンは `|#色|alias| 表示名` 形式で定義し、本文では `|alias|` で切替してください（Activity Diagram beta）。
+      レーン: 買い物, 下ごしらえ, 調理
+      含めたい流れ（目安 10〜15 アクション）:
+      - 献立決定→買い物→下ごしらえ
+      - 調理→味見→盛り付け
+      - 不足があれば追加調達
+      - 片付け
+      追加の表現（簡易でOK）:
+      - `!theme` を指定
+      - `<style> ... </style>` を使う（FontName "Noto Sans CJK JP" を含める）
+      - `partition "..." { ... }` で最低2つのグループ化
+      - `note` を1つ入れる
+      できれば次の骨組みに沿って埋めてください（必要なら調整してOK）:
+
+      @startuml
+      !pragma useBetaActivityDiagram
+      !theme spacelab
+      <style>
+      activityDiagram {
+        FontName "Noto Sans CJK JP"
+      }
+      </style>
+      |#E7F5FF|shop| 買い物
+      |#D3F9D8|prep| 下ごしらえ
+      |#E5DBFF|cook| 調理
+      start
+      partition "1) 献立〜買い物計画" {
+        |shop|
+        :献立を決定;
+        :買い物リストを作成;
+        :材料を調達;
+      }
+      partition "2) 下ごしらえ" {
+        |prep|
+        :材料の洗浄/カット;
+        note right: 所要量を確認
+        if (材料不足?) then (はい)
+          |shop|
+          :追加調達;
+        endif
+        |prep|
+        :調味料を準備;
+      }
+      partition "3) 調理〜片付け" {
+        |cook|
+        :調理を実施;
+        :味見で調整;
+        if (味OK?) then (はい)
+          :盛り付け;
+        else (いいえ)
+          :味を調整;
+        endif
+        :片付け;
+        stop
+      }
+      @enduml
+      制約:
+      - PlantUML Activity Diagram (beta) を優先
+      - 出力は puml コードブロックのみ
+    must_contain:
+      - "@startuml"
+      - "@enduml"
+      - "!pragma useBetaActivityDiagram"
+      - "!theme"
+      - "<style>"
+      - "FontName"
+      - "partition"
+      - "|#"
+      - "note"
+      - "start"
+      - "stop"
+      - "|"
+      - "買い物"
+      - "下ごしらえ"
+      - "調理"
+    forbid_contain:
+      - "http://"
+      - "https://"
+    validators:
+      - plantuml_validate
+      - plantuml_render_png

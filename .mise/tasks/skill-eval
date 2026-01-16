@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+uv run --with pyyaml python tools/skill_eval.py run "$@"
+

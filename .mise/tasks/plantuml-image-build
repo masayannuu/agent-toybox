@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+docker build \
+  -t agent-toybox-plantuml:latest \
+  -f skills/plantuml/scripts/docker/Dockerfile \
+  skills/plantuml/scripts/docker
